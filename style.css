@@ -117,6 +117,26 @@
     color: var(--cbu-muted);
 }
 
+.cbu-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.cbu-reset {
+    padding: 2px 4px;
+    font-size: 0.8em;
+    color: var(--cbu-muted);
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.cbu-reset:hover {
+    opacity: 1;
+    color: var(--SmartThemeBodyColor, inherit);
+}
+
 .cbu-window {
     display: flex;
     flex-direction: column;

@@ -153,6 +153,31 @@ function agoText(iso) {
     return `${Math.floor(minutes / 60)}시간 ${minutes % 60}분 전`
 }
 
+function timeText(iso) {
+    const at = new Date(iso)
+    if (Number.isNaN(at.getTime())) return ''
+    const sameDay = at.toDateString() === new Date().toDateString()
+    return at.toLocaleString('ko-KR', sameDay ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+// 초기화 버튼은 브리지의 누적치를 건드리지 않는다. 누른 순간의 값을 기억해 두고 그 뒤로 늘어난 만큼만 보여준다.
+const COUNTERS = ['requests', 'failures', 'inputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'outputTokens', 'costUsd']
+
+/** 기억해 둔 값. 브리지가 다시 켜졌으면(startedAt이 달라짐) 누적치가 0부터 다시 시작했으므로 쓰지 않는다. */
+function baseline() {
+    const saved = settings().baseline
+    return saved && state.data && saved.startedAt === state.data.startedAt ? saved : null
+}
+
+function resetCounters() {
+    if (!state.data) return
+    const saved = { startedAt: state.data.startedAt, at: new Date().toISOString() }
+    for (const key of COUNTERS) saved[key] = state.data[key] || 0
+    settings().baseline = saved
+    save()
+    renderPanel()
+}
+
 function meter(value) {
     const track = el('div', `cbu-meter ${level(value)}`)
     const fill = el('div', 'cbu-meter-fill')
@@ -226,20 +251,29 @@ function renderPanel() {
     if (plan?.error && windows.length > 0) limits.append(el('div', 'cbu-message cbu-warn', `갱신 실패: ${plan.error}`))
     panel.append(limits)
 
-    // 브리지를 켠 뒤의 누적
+    // 브리지를 켠 뒤의 누적 (초기화 버튼을 눌렀으면 그 뒤의 누적)
     const session = el('div', 'cbu-section')
-    session.append(el('div', 'cbu-section-title', '브리지를 켠 뒤'))
+    const base = baseline()
+    const since = key => Math.max(0, (state.data[key] || 0) - (base?.[key] || 0))
+    const sessionHead = el('div', 'cbu-section-head')
+    const sessionTitle = el('div', 'cbu-section-title', base ? `초기화한 뒤 (${timeText(base.at)}부터)` : '브리지를 켠 뒤')
+    const reset = el('div', 'cbu-reset fa-solid fa-rotate-left')
+    reset.title = '지금부터 다시 세기'
+    reset.setAttribute('role', 'button')
+    reset.addEventListener('click', resetCounters)
+    sessionHead.append(sessionTitle, reset)
+    session.append(sessionHead)
     const grid = el('div', 'cbu-grid')
     const stat = (label, value) => {
         const cell = el('div', 'cbu-stat')
         cell.append(el('div', 'cbu-stat-value', value), el('div', 'cbu-stat-label', label))
         grid.append(cell)
     }
-    const input = (state.data.inputTokens || 0) + (state.data.cacheReadTokens || 0) + (state.data.cacheWriteTokens || 0)
-    stat('요청', state.data.failures ? `${number(state.data.requests)} (실패 ${number(state.data.failures)})` : number(state.data.requests))
+    const input = since('inputTokens') + since('cacheReadTokens') + since('cacheWriteTokens')
+    stat('요청', since('failures') ? `${number(since('requests'))} (실패 ${number(since('failures'))})` : number(since('requests')))
     stat('입력 토큰', number(input))
-    stat('출력 토큰', number(state.data.outputTokens))
-    stat('API 정가 환산', `$${Number(state.data.costUsd || 0).toFixed(2)}`)
+    stat('출력 토큰', number(since('outputTokens')))
+    stat('API 정가 환산', `$${since('costUsd').toFixed(2)}`)
     session.append(grid)
 
     const last = state.data.lastRequest
