@@ -75,6 +75,11 @@
     opacity: 0.6;
 }
 
+/* 조회가 실패해 예전 값을 보여주는 중 */
+.cbu-bar.cbu-stale .cbu-bar-item {
+    opacity: 0.55;
+}
+
 .cbu-bar-title {
     font-weight: 600;
 }

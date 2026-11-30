@@ -178,6 +178,12 @@ function resetCounters() {
     renderPanel()
 }
 
+/** 조회가 실패해 예전 값을 보여주고 있을 때의 안내 문구. */
+function staleText(plan) {
+    const since = plan.fetchedAt ? ` (보이는 값은 ${agoText(plan.fetchedAt)} 것)` : ''
+    return `갱신 실패${since}: ${plan.error}`
+}
+
 function meter(value) {
     const track = el('div', `cbu-meter ${level(value)}`)
     const fill = el('div', 'cbu-meter-fill')
@@ -192,6 +198,7 @@ function renderBar() {
     bar.hidden = !settings().showBar
     bar.replaceChildren()
     bar.classList.toggle('cbu-loading', state.loading)
+    bar.classList.remove('cbu-stale')
     bar.title = state.error ? '클릭하면 다시 시도합니다' : '클릭하면 새로고침합니다'
 
     bar.append(el('span', 'cbu-bar-title', '사용량'))
@@ -213,6 +220,13 @@ function renderBar() {
             item.append(el('span', 'cbu-bar-label', w.label), meter(w.utilization), el('span', 'cbu-bar-value', percent(w.utilization)))
             item.title = resetText(w.resetsAt)
             bar.append(item)
+        }
+        // 조회가 실패하는 동안 보이는 값은 예전에 받아 둔 것이다. 최신이 아님을 알린다.
+        if (plan.error) {
+            bar.classList.add('cbu-stale')
+            const note = el('span', 'cbu-bar-note cbu-warn', '⚠ 갱신 실패')
+            note.title = staleText(plan)
+            bar.append(note)
         }
     }
 }
@@ -248,7 +262,7 @@ function renderPanel() {
         row.append(head, meter(w.utilization), el('div', 'cbu-window-reset', resetText(w.resetsAt)))
         limits.append(row)
     }
-    if (plan?.error && windows.length > 0) limits.append(el('div', 'cbu-message cbu-warn', `갱신 실패: ${plan.error}`))
+    if (plan?.error && windows.length > 0) limits.append(el('div', 'cbu-message cbu-warn', staleText(plan)))
     panel.append(limits)
 
     // 브리지를 켠 뒤의 누적 (초기화 버튼을 눌렀으면 그 뒤의 누적)
