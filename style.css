@@ -129,17 +129,39 @@
     gap: 8px;
 }
 
-.cbu-reset {
-    padding: 2px 4px;
-    font-size: 0.8em;
+/* 초기화: 글자가 적힌 작은 알약 모양 */
+.cbu-chip {
+    padding: 1px 8px;
+    font-size: 0.75em;
+    line-height: 1.5;
+    white-space: nowrap;
     color: var(--cbu-muted);
+    border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.3));
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.cbu-chip:hover {
+    color: var(--SmartThemeBodyColor, inherit);
+    border-color: var(--cbu-muted);
+}
+
+/* 새로고침: 갱신 시각 옆의 작은 아이콘 */
+.cbu-icon-button {
+    padding: 2px 4px;
     cursor: pointer;
     opacity: 0.7;
 }
 
-.cbu-reset:hover {
+.cbu-icon-button:hover {
     opacity: 1;
     color: var(--SmartThemeBodyColor, inherit);
+}
+
+.cbu-icon-button.disabled {
+    opacity: 0.4;
+    pointer-events: none;
 }
 
 .cbu-window {
@@ -191,7 +213,10 @@
 }
 
 .cbu-updated {
-    text-align: right;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
 }
 
 .cbu-field {
@@ -202,13 +227,6 @@
     font-size: 0.9em;
 }
 
-/* 실리태번의 .menu_button은 폭이 min-content라서 한글이 한 글자씩 줄바꿈된다. */
-#cbu_refresh {
-    width: fit-content;
-    padding: 3px 12px;
-    white-space: nowrap;
-}
-
 /* 한글이 단어 중간에서 끊기지 않게 한다. */
 .cbu-settings,
 .cbu-bar {
@@ -217,9 +235,4 @@
 
 .cbu-settings .checkbox_label {
     margin-top: 8px;
-}
-
-#cbu_refresh.disabled {
-    opacity: 0.5;
-    pointer-events: none;
 }

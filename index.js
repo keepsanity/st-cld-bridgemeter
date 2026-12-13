@@ -237,11 +237,11 @@ function renderPanel() {
     panel.replaceChildren()
 
     if (state.error) {
-        panel.append(el('div', 'cbu-message cbu-danger', state.error))
+        panel.append(el('div', 'cbu-message cbu-danger', state.error), panelFooter())
         return
     }
     if (!state.data) {
-        panel.append(el('div', 'cbu-message', '불러오는 중…'))
+        panel.append(el('div', 'cbu-message', '불러오는 중…'), panelFooter())
         return
     }
 
@@ -271,8 +271,9 @@ function renderPanel() {
     const since = key => Math.max(0, (state.data[key] || 0) - (base?.[key] || 0))
     const sessionHead = el('div', 'cbu-section-head')
     const sessionTitle = el('div', 'cbu-section-title', base ? `초기화한 뒤 (${timeText(base.at)}부터)` : '브리지를 켠 뒤')
-    const reset = el('div', 'cbu-reset fa-solid fa-rotate-left')
-    reset.title = '지금부터 다시 세기'
+    // 새로고침과 헷갈리지 않도록 아이콘 대신 글자로 적는다.
+    const reset = el('div', 'cbu-chip', '초기화')
+    reset.title = '지금부터 다시 세기 (브리지의 누적치는 그대로)'
     reset.setAttribute('role', 'button')
     reset.addEventListener('click', resetCounters)
     sessionHead.append(sessionTitle, reset)
@@ -297,15 +298,25 @@ function renderPanel() {
     }
     panel.append(session)
 
-    if (state.fetchedAt) {
-        panel.append(el('div', 'cbu-updated', `갱신: ${state.fetchedAt.toLocaleTimeString('ko-KR')}`))
-    }
+    panel.append(panelFooter())
+}
+
+/** 패널 맨 아래: 마지막으로 읽은 시각과 새로고침 버튼. 오류가 났을 때도 보여서 다시 시도할 수 있다. */
+function panelFooter() {
+    const row = el('div', 'cbu-updated')
+    if (state.fetchedAt) row.append(el('span', null, `갱신: ${state.fetchedAt.toLocaleTimeString('ko-KR')}`))
+    const button = el('div', `cbu-icon-button fa-solid fa-arrows-rotate${state.loading ? ' fa-spin disabled' : ''}`)
+    button.id = 'cbu_refresh'
+    button.title = '새로고침'
+    button.setAttribute('role', 'button')
+    button.addEventListener('click', () => refresh({ force: true }))
+    row.append(button)
+    return row
 }
 
 function render() {
     renderBar()
     renderPanel()
-    document.getElementById('cbu_refresh')?.classList.toggle('disabled', state.loading)
 }
 
 // ---------------------------------------------------------------- 화면 ----
@@ -331,10 +342,6 @@ function buildSettings() {
     const panel = el('div', 'cbu-panel')
     panel.id = 'cbu_panel'
 
-    const refreshButton = el('div', 'menu_button', '새로고침')
-    refreshButton.id = 'cbu_refresh'
-    refreshButton.addEventListener('click', () => refresh({ force: true }))
-
     const url = el('input', 'text_pole')
     url.type = 'text'
     url.value = s.url
@@ -356,7 +363,7 @@ function buildSettings() {
     const showBarLabel = el('label', 'checkbox_label')
     showBarLabel.append(showBar, el('span', null, '입력창 위에 한 줄로 표시'))
 
-    content.append(panel, refreshButton, field('브리지 주소 (실리태번을 실행하는 PC 기준)', url), showBarLabel)
+    content.append(panel, field('브리지 주소 (실리태번을 실행하는 PC 기준)', url), showBarLabel)
     drawer.append(header, content)
     root.append(drawer)
     host.append(root)
